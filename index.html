@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIUG - Mtaa Life</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:white;
+}
+header{
+ background:#087e65;
+ padding:20px;
+ text-align:center;
+}
+header h1{margin:0;font-size:30px}
+header p{margin:7px 0 0}
+.container{padding:16px;max-width:650px;margin:auto}
+.card{
+ background:#1e2b40;
+ border-radius:15px;
+ padding:18px;
+ margin:14px 0;
+}
+h2{color:#54e0b0}
+button,select{
+ padding:13px;
+ border:0;
+ border-radius:9px;
+ font-size:15px;
+ margin:5px 2px;
+}
+button{
+ background:#0cba85;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.4}
+input{padding:12px;border-radius:8px;width:100%;margin:8px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#30415b;padding:14px;border-radius:10px}
+.big{font-size:25px}
+.hidden{display:none}
+#message{color:#72edb9;font-weight:bold;min-height:24px}
+footer{text-align:center;padding:20px;color:#aab5c5}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🏘️ RIUG</h1>
+<p>MTAA LIFE – Your Life, Your Choices!</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="start">
+<h2>Welcome to Mtaa Life!</h2>
+<p>Create your own character and begin your journey.</p>
+<label>Player name</label>
+<input id="playerName" placeholder="Enter your name">
+<label>Choose your character</label><br>
+<select id="gender">
+<option value="boy">👦 Male</option>
+<option value="girl">👧 Female</option>
+</select><br>
+<button onclick="startGame()">START YOUR LIFE</button>
+</div>
+
+<div id="game" class="hidden">
+
+<div class="card">
+<h2 id="welcome"></h2>
+<p id="character"></p>
+<div class="stats">
+<div class="stat">💰 Money<br><span class="big" id="money">KSh 500</span></div>
+<div class="stat">❤️ Energy<br><span class="big" id="energy">100</span></div>
+<div class="stat">⭐ Level<br><span class="big" id="level">1</span></div>
+<div class="stat">🏠 Home<br><span class="big" id="home">Rented</span></div>
+</div>
+</div>
+
+<div class="card">
+<h2>💼 Find a Job</h2>
+<p>Choose an honest job and earn money.</p>
+<button onclick="work(150)">🧹 Clean – KSh 150</button>
+<button onclick="work(200)">🛍️ Shop assistant – KSh 200</button>
+<button onclick="work(250)">🌱 Farm work – KSh 250</button>
+</div>
+
+<div class="card">
+<h2>🍲 Mtaa Market</h2>
+<button onclick="buyFood()">Buy food – KSh 50</button>
+<button onclick="rest()">😴 Rest and recover</button>
+</div>
+
+<div class="card">
+<h2>🏠 Your Home</h2>
+<p>Save your money to own a home.</p>
+<button onclick="buyHome()">Buy a house – KSh 5,000</button>
+</div>
+
+<div class="card">
+<h2>🎯 Mtaa Challenges</h2>
+<p>Complete activities to gain experience.</p>
+<button onclick="challenge()">Complete daily challenge</button>
+<p id="challengeResult"></p>
+</div>
+
+<div class="card">
+<h2>📊 Your Progress</h2>
+<p>Experience: <span id="xp">0</span></p>
+<p>Jobs completed: <span id="jobs">0</span></p>
+<button onclick="saveGame()">💾 Save Progress</button>
+<button onclick="resetGame()">Restart Game</button>
+</div>
+
+<div id="message"></div>
+</div>
+</div>
+
+<footer>RIUG © 2026 | Mtaa Life Game</footer>
+
+<script>
+let player={
+ name:"",
+ gender:"boy",
+ money:500,
+ energy:100,
+ level:1,
+ xp:0,
+ jobs:0,
+ home:false
+};
+
+function update(){
+ document.getElementById("welcome").textContent=
+ "Welcome, "+player.name+"!";
+ document.getElementById("character").textContent=
+ player.gender==="boy"?"👦 Your male character":"👧 Your female character";
+ document.getElementById("money").textContent="KSh "+player.money;
+ document.getElementById("energy").textContent=player.energy;
+ document.getElementById("level").textContent=player.level;
+ document.getElementById("home").textContent=player.home?"Owned":"Rented";
+ document.getElementById("xp").textContent=player.xp;
+ document.getElementById("jobs").textContent=player.jobs;
+}
+
+function startGame(){
+ let name=document.getElementById("playerName").value.trim();
+ if(!name){alert("Please enter your player name.");return;}
+ player.name=name;
+ player.gender=document.getElementById("gender").value;
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ update();
+}
+
+function say(text){
+ document.getElementById("message").textContent=text;
+}
+
+function work(pay){
+ if(player.energy<20){
+ say("You are tired! Rest first.");
+ return;
+ }
+ player.money+=pay;
+ player.energy-=20;
+ player.xp+=10;
+ player.jobs++;
+ if(player.xp>=50){
+ player.level++;
+ player.xp-=50;
+ say("Congratulations! You reached a new level!");
+ }else{
+ say("Great work! You earned KSh "+pay);
+ }
+ update();
+}
+
+function buyFood(){
+ if(player.money<50){say("Not enough money for food.");return;}
+ player.money-=50;
+ player.energy=Math.min(100,player.energy+30);
+ update();
+ say("You enjoyed a meal. Energy restored!");
+}
+
+function rest(){
+ player.energy=100;
+ update();
+ say("You rested and recovered your energy.");
+}
+
+function buyHome(){
+ if(player.home){say("You already own a home!");return;}
+ if(player.money<5000){say("Save more money to buy your house.");return;}
+ player.money-=5000;
+ player.home=true;
+ update();
+ say("Congratulations! You own a house!");
+}
+
+function challenge(){
+ if(player.energy<10){
+ say("Rest before attempting a challenge.");
+ return;
+ }
+ player.energy-=10;
+ player.money+=100;
+ player.xp+=10;
+ document.getElementById("challengeResult").textContent=
+ "Challenge completed! You earned KSh 100.";
+ if(player.xp>=50){
+ player.level++;
+ player.xp-=50;
+ }
+ update();
+}
+
+function saveGame(){
+ localStorage.setItem("riugSave",JSON.stringify(player));
+ say("Your progress has been saved on this device!");
+}
+
+function resetGame(){
+ if(!confirm("Are you sure you want to restart?"))return;
+ localStorage.removeItem("riugSave");
+ location.reload();
+}
+
+window.addEventListener("load",()=>{
+ let saved=localStorage.getItem("riugSave");
+ if(saved){
+ try{
+ player=JSON.parse(saved);
+ document.getElementById("start").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ update();
+ }catch(e){}
+ }
+});
+</script>
+</body>
+</html>
