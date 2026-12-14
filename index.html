@@ -1,4 +1,202 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIUG - Mtaa Life 3D</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:white;
+ text-align:center;
+}
+header{
+ background:#087e65;
+ padding:18px;
+}
+h1{margin:5px}
+.stats{
+ display:flex;
+ justify-content:space-around;
+ flex-wrap:wrap;
+ background:#1d293b;
+ padding:15px;
+}
+.stats div{padding:8px}
+.game{
+ height:340px;
+ position:relative;
+ overflow:hidden;
+ background:linear-gradient(#71c8ee 0%,#b6e3ed 55%,#478d45 55%,#245d31 100%);
+}
+.sun{
+ position:absolute;
+ top:25px;
+ right:35px;
+ width:55px;
+ height:55px;
+ background:#ffdc55;
+ border-radius:50%;
+}
+.building{
+ position:absolute;
+ bottom:45%;
+ width:85px;
+ background:#9a9fa9;
+ border:3px solid #535a65;
+}
+.b1{height:125px;left:5%}
+.b2{height:175px;left:32%;background:#d8a66a}
+.b3{height:145px;right:5%;background:#b7c2ca}
+.window{
+ background:#8be0f3;
+ width:18px;
+ height:20px;
+ display:inline-block;
+ margin:7px;
+}
+.road{
+ position:absolute;
+ bottom:0;
+ height:85px;
+ width:100%;
+ background:#30343b;
+ border-top:5px solid #888;
+}
+.road:after{
+ content:"";
+ position:absolute;
+ top:39px;
+ left:0;
+ width:100%;
+ border-top:4px dashed white;
+}
+.player{
+ position:absolute;
+ bottom:85px;
+ left:48%;
+ font-size:48px;
+ z-index:3;
+}
+.controls{
+ padding:12px;
+ background:#172438;
+}
+button{
+ background:#087e65;
+ color:white;
+ border:0;
+ border-radius:9px;
+ padding:13px;
+ margin:5px;
+ font-size:15px;
+}
+button:active{background:#e6a52e}
+.jobs{
+ padding:15px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🏘️ RIUG</h1>
+<h3>MTAA LIFE 3D – YOUR LIFE, YOUR CHOICES!</h3>
+</header>
+
+<div class="stats">
+<div>💰 Money: KSh <span id="money">500</span></div>
+<div>❤️ Energy: <span id="energy">100</span></div>
+<div>⭐ Level: <span id="level">1</span></div>
+</div>
+
+<h3>🌆 Welcome to Modern Kenya</h3>
+
+<div class="game">
+<div class="sun"></div>
+<div class="building b1">
+<span class="window"></span><span class="window"></span>
+</div>
+<div class="building b2">
+<span class="window"></span><span class="window"></span>
+</div>
+<div class="building b3">
+<span class="window"></span><span class="window"></span>
+</div>
+<div class="player" id="player">🧍🏽</div>
+<div class="road"></div>
+</div>
+
+<div class="controls">
+<h3>🚶 Move Your Character</h3>
+<button onclick="move(-25)">⬅️ LEFT</button>
+<button onclick="move(25)">RIGHT ➡️</button>
+</div>
+
+<div class="jobs">
+<h3>💼 Find a Job</h3>
+<p>Choose an honest job and earn money.</p>
+<button onclick="work('Cleaner',150)">🧹 Clean – KSh 150</button>
+<button onclick="work('Shop assistant',200)">🛍️ Shop assistant – KSh 200</button>
+<button onclick="work('Farm worker',180)">🌱 Farm worker – KSh 180</button>
+<h3>🏠 Your Home</h3>
+<p id="home">Rented home</p>
+<button onclick="buyHome()">🏡 Buy Home – KSh 2,000</button>
+</div>
+
+<footer style="padding:20px;background:#087e65">
+<p>RIUG © 2026 | Mtaa Life – Build Your Future!</p>
+</footer>
+
+<script>
+let money=500;
+let energy=100;
+let level=1;
+let position=48;
+
+function update(){
+ document.getElementById("money").textContent=money;
+ document.getElementById("energy").textContent=energy;
+ document.getElementById("level").textContent=level;
+}
+
+function move(amount){
+ position=Math.max(0,Math.min(92,position+amount));
+ document.getElementById("player").style.left=position+"%";
+}
+
+function work(job,pay){
+ if(energy<20){
+ alert("You are tired! Rest before working.");
+ return;
+ }
+ money+=pay;
+ energy-=20;
+ if(money>=1500) level=2;
+ update();
+ alert("Congratulations! You worked as a "+job+" and earned KSh "+pay);
+}
+
+function buyHome(){
+ if(money>=2000){
+ money-=2000;
+ document.getElementById("home").textContent="🏡 Your own home!";
+ update();
+ alert("Congratulations! You bought your home!");
+ }else{
+ alert("You need more money to buy a home.");
+ }
+}
+
+update();
+</script>
+</body>
+</html>
  html>
 <html lang="en">
 <head>
