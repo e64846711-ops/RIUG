@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MTAA LIFE 2.0 — Modern Kenyan City</title>
+<meta name="theme-color" content="#10251f">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9dc5d0;font-family:Arial,sans-serif;touch-action:none}
+  #scene{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+  #topbar{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+  .pill{background:#10251fe8;color:#fff;border:1px solid #ffffff35;border-radius:12px;padding:9px 12px;font-weight:800;font-size:12px;box-shadow:0 3px 12px #0003}
+  #help{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#10251fdc;color:white;border-radius:10px;padding:8px 11px;font-size:11px;text-align:center;max-width:90vw}
+  #controls{position:fixed;left:12px;right:12px;bottom:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+  .pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,46px);gap:5px;pointer-events:auto}
+  button{border:1px solid #ffffff66;border-radius:12px;background:#10251fe8;color:white;font-size:19px;font-weight:900;touch-action:none;box-shadow:0 3px 10px #0003}
+  .pad button:active,#sprint:active{background:#c58b35}
+  .up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+  #sprint{pointer-events:auto;width:76px;height:58px;background:#b8792d;font-size:12px}
+  #overlay{position:fixed;inset:0;background:#071710c9;display:grid;place-items:center;padding:20px;text-align:center}
+  .panel{width:min(440px,100%);background:#17382c;color:#fff;border:1px solid #9ac8a455;border-radius:22px;padding:24px;box-shadow:0 12px 45px #0007}
+  h1{font-size:36px;line-height:1;margin:5px 0 12px;color:#f4c95d}
+  .sub{color:#d5e5d9;line-height:1.5;font-size:14px}
+  .primary{background:#f4c95d;color:#18251e;border:0;padding:14px 20px;font-size:15px;margin-top:12px;width:100%}
+  .small{font-size:11px;color:#b8cfc0;line-height:1.5;margin-top:13px}
+  #toast{position:fixed;left:50%;top:48%;transform:translate(-50%,-50%);background:#10251fee;color:#fff;padding:12px 16px;border-radius:12px;font-weight:800;display:none;text-align:center;max-width:85vw}
+  @media(min-width:800px){#controls{max-width:900px;left:50%;right:auto;width:100%;transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="topbar">
+  <div class="pill">🏙️ MTAA LIFE 2.0</div>
+  <div class="pill">🇰🇪 MODERN KENYAN CITY</div>
+</div>
+<div id="help">Explore the city • Phone: use arrows • Computer: WASD or arrow keys</div>
+<div id="controls">
+  <div class="pad">
+    <button class="up" data-dir="up" aria-label="Move forward">▲</button>
+    <button class="left" data-dir="left" aria-label="Move left">◀</button>
+    <button class="down" data-dir="down" aria-label="Move backward">▼</button>
+    <button class="right" data-dir="right" aria-label="Move right">▶</button>
+  </div>
+  <button id="sprint">RUN</button>
+</div>
+<div id="toast"></div>
+<div id="overlay">
+  <div class="panel">
+    <div style="letter-spacing:3px;color:#b8d88b;font-size:11px;font-weight:bold">A KENYAN OPEN-WORLD ADVENTURE</div>
+    <h1>MTAA LIFE<br>2.0</h1>
+    <p class="sub">Welcome to your modern Kenyan city! Walk through the streets, explore buildings, find the shops and discover your neighbourhood.</p>
+    <button class="primary" id="start">ENTER THE CITY</button>
+    <p class="small">This is the first 3D prototype. It uses free Three.js from a CDN, so an internet connection is needed when the page loads.</p>
+  </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const mount = document.getElementById('scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9dc5d0);
+scene.fog = new THREE.Fog(0x9dc5d0, 65, 190);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.1, 350);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe5f5ff, 0x59624a, 2.0));
+const sun = new THREE.DirectionalLight(0xfff0d4, 2.3);
+sun.position.set(-35, 65, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left = -85; sun.shadow.camera.right = 85;
+sun.shadow.camera.top = 85; sun.shadow.camera.bottom = -85;
+scene.add(sun);
+
+const mat = (color, roughness=0.85, metalness=0) => new THREE.MeshStandardMaterial({color,roughness,metalness});
+const grassMat=mat(0x718b58), roadMat=mat(0x30383b), pavementMat=mat(0xb8b5a8), whiteMat=mat(0xf0eee0);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(260,260),grassMat);
+ground.rotation.x=-Math.PI/2; ground.position.y=-0.12; ground.receiveShadow=true; scene.add(ground);
+
+function box(w,h,d,material,x,y,z,shadow=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z); m.castShadow=shadow; m.receiveShadow=true; scene.add(m); return m;
+}
+function road(w,d,x,z){
+ box(w,0.08,d,roadMat,x,0,z,false);
+ // road edges and dashed centre lines
+ if(w>d){
+   box(w,0.035,0.18,whiteMat,x,0.055,z-d*0.30,false);
+   box(w,0.035,0.18,whiteMat,x,0.055,z+d*0.30,false);
+   for(let px=x-w/2+4;px<x+w/2-2;px+=9) box(4,0.025,0.16,mat(0xe7d58b),px,0.06,z,false);
+ }else{
+   box(0.18,0.035,d,whiteMat,x-w*0.30,0.055,z,false);
+   box(0.18,0.035,d,whiteMat,x+w*0.30,0.055,z,false);
+   for(let pz=z-d/2+4;pz<z+d/2-2;pz+=9) box(0.16,0.025,4,mat(0xe7d58b),x,0.06,pz,false);
+ }
+}
+road(190,13,0,0);
+road(13,190,0,0);
+road(190,10,0,-52);
+road(190,10,0,52);
+road(10,190,-52,0);
+road(10,190,52,0);
+
+function building(x,z,w,d,h,color,name){
+ const bodyMat=mat(color);
+ box(w,h,d,bodyMat,x,h/2,z);
+ // roof cap
+ box(w+0.5,0.45,d+0.5,mat(0x555d5a),x,h+0.2,z);
+ // front windows face toward camera / street side
+ const cols=Math.max(2,Math.floor(w/3.2)), rows=Math.max(2,Math.floor(h/3.2));
+ const winMat=mat(0x31596b,0.35,0.25);
+ for(let r=0;r<rows;r++){
+   for(let c=0;c<cols;c++){
+     const wx=x-w/2+1.4+c*((w-2.2)/Math.max(1,cols-1));
+     const wy=2+r*((h-3)/Math.max(1,rows-1));
+     if(wy<h-0.8) box(1.15,1.25,0.09,winMat,wx,wy,z+d/2+0.055,false);
+   }
+ }
+ // signboard on selected street-facing buildings
+ if(name){
+   box(Math.min(w-1,8),0.85,0.18,mat(0x174c3d),x,2.2,z+d/2+0.16,false);
+   const sign = document.createElement('canvas'); sign.width=512; sign.height=100;
+   const ctx=sign.getContext('2d'); ctx.fillStyle='#174c3d';ctx.fillRect(0,0,512,100);
+   ctx.fillStyle='#ffe08a';ctx.font='bold 48px Arial';ctx.textAlign='center';ctx.fillText(name,256,66);
+   const tex=new THREE.CanvasTexture(sign);tex.colorSpace=THREE.SRGBColorSpace;
+   const board=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w-1,8),0.85),new THREE.MeshBasicMaterial({map:tex}));
+   board.position.set(x,2.2,z+d/2+0.26);scene.add(board);
+ }
+}
+const palette=[0xc6b9a3,0xd1d4cc,0x9daeb1,0xb7a58e,0x8c9b9d,0xe0d2b7];
+const blocks=[
+ [-35,-34,18,18,18,'APARTMENTS'],[34,-34,20,18,25,'CITY MALL'],
+ [-35,34,18,18,14,'SUPERMARKET'],[34,34,20,18,21,'OFFICES'],
+ [-78,-35,20,22,32,'TOWER'],[78,-34,22,22,28,'HOTEL'],
+ [-78,35,22,20,17,'CLINIC'],[78,35,20,20,23,'BANK'],
+ [-35,-78,20,20,22,''],[35,-78,20,20,17,''],
+ [-35,78,20,20,25,''],[35,78,20,20,19,'']
+];
+blocks.forEach((b,i)=>building(b[0],b[1],b[2],b[3],b[4],palette[i%palette.length],b[5]));
+
+// Small roadside kiosks and shops
+function kiosk(x,z,label,color){
+ box(7,3.5,5,mat(color),x,1.75,z);
+ box(7.5,0.35,5.5,mat(0x35443c),x,3.65,z);
+ box(7.2,0.55,0.25,mat(0x174c3d),x,2.5,z+2.6,false);
+ const c=document.createElement('canvas');c.width=400;c.height=80;
+ const g=c.getContext('2d');g.fillStyle='#174c3d';g.fillRect(0,0,400,80);g.fillStyle='#ffe08a';g.font='bold 38px Arial';g.textAlign='center';g.fillText(label,200,54);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ const sign=new THREE.Mesh(new THREE.PlaneGeometry(6.8,.55),new THREE.MeshBasicMaterial({map:t}));
+ sign.position.set(x,2.5,z+2.74);scene.add(sign);
+}
+kiosk(-17,-19,'DUKA',0xb97845); kiosk(17,19,'CAFE',0x9c6541);
+kiosk(-18,19,'MPESA',0x287b54); kiosk(18,-19,'PHARMACY',0xd5d6c7);
+
+// Streetlights
+function lamp(x,z){
+ const pole=mat(0x343b3c,0.6,0.35);
+ const p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5,8),pole);p.position.set(x,2.5,z);p.castShadow=true;scene.add(p);
+ box(1.2,.12,.25,pole,x+.45,4.9,z,false);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0xffe3a0));bulb.position.set(x+.95,4.75,z);scene.add(bulb);
+}
+for(let i=-5;i<=5;i++){lamp(i*10,-8);lamp(i*10,8);lamp(-8,i*10);lamp(8,i*10);}
+
+// Trees
+function tree(x,z){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,2,8),mat(0x765039));trunk.position.set(x,1,z);trunk.castShadow=true;scene.add(trunk);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(1.8,10,8),mat(0x477b48));crown.position.set(x,3.2,z);crown.castShadow=true;scene.add(crown);
+ const crown2=new THREE.Mesh(new THREE.SphereGeometry(1.25,10,8),mat(0x5d914e));crown2.position.set(x+0.8,3.4,z+.25);scene.add(crown2);
+}
+[[-15,-10],[15,-10],[-15,10],[15,10],[-62,-15],[62,15],[-15,62],[15,-62]].forEach(p=>tree(...p));
+
+// Parked vehicles: body, roof, windows and wheels
+function vehicle(x,z,color,isMatatu=false,rot=0){
+ const group=new THREE.Group();group.position.set(x,0,z);group.rotation.y=rot;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(isMatatu?3.1:2.5,1.15,isMatatu?6.4:4.8),mat(color));body.position.y=.85;body.castShadow=true;group.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(isMatatu?2.8:2.2,.9,isMatatu?4.3:2.8),mat(isMatatu?0xf1d36b:0x263b48));roof.position.set(0,1.75,-.2);roof.castShadow=true;group.add(roof);
+ const glass=new THREE.Mesh(new THREE.BoxGeometry(isMatatu?2.85:.08,.58,.08),mat(0x83b5c5,.25,.2));glass.position.set(0,1.75,isMatatu?2.15:1.5);group.add(glass);
+ const wheelMat=mat(0x171a1b);
+ for(const xx of [-1.25,1.25])for(const zz of [-1.65,1.65]){
+  const wh=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,12),wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(xx,.45,zz);group.add(wh);
+ }
+ scene.add(group);return group;
+}
+vehicle(-5,3,0xc74432,true,Math.PI/2);
+vehicle(5,-3,0xe5e7e5,false,Math.PI/2);
+vehicle(-28,-7,0x2871a8,false,0);
+vehicle(28,7,0xd7a52e,false,0);
+
+// Player character built from simple 3D parts
+const player=new THREE.Group();
+const skin=mat(0x8b5638), shirt=mat(0x236b55), trousers=mat(0x26364b), shoes=mat(0x202020);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,4,8),shirt);torso.position.y=1.45;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);head.position.y=2.35;head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8,0,Math.PI*2,0,Math.PI/2),mat(0x211a17));hair.position.y=2.48;player.add(hair);
+for(const x of [-.22,.22]){
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.62,3,7),trousers);leg.position.set(x,.55,0);leg.castShadow=true;player.add(leg);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(.28,.16,.42),shoes);foot.position.set(x,.12,.08);player.add(foot);
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,7),skin);arm.position.set(x*2,1.45,0);arm.rotation.z=x>0?-.12:.12;player.add(arm);
+}
+player.position.set(0,0,13);scene.add(player);
+
+let started=false, sprint=false;
+const keys={up:false,down:false,left:false,right:false};
+const speed=8.5;
+function setKey(k,v){keys[k]=v}
+document.querySelectorAll('[data-dir]').forEach(btn=>{
+ const dir=btn.dataset.dir;
+ btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);setKey(dir,true)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>setKey(dir,false)));
+});
+const sprintBtn=document.getElementById('sprint');
+sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();sprint=true});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>sprintBtn.addEventListener(ev,()=>sprint=false));
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(['arrowup','w'].includes(k))setKey('up',true);
+ if(['arrowdown','s'].includes(k))setKey('down',true);
+ if(['arrowleft','a'].includes(k))setKey('left',true);
+ if(['arrowright','d'].includes(k))setKey('right',true);
+ if(k==='shift')sprint=true;
+});
+addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(['arrowup','w'].includes(k))setKey('up',false);
+ if(['arrowdown','s'].includes(k))setKey('down',false);
+ if(['arrowleft','a'].includes(k))setKey('left',false);
+ if(['arrowright','d'].includes(k))setKey('right',false);
+ if(k==='shift')sprint=false;
+});
+document.getElementById('start').addEventListener('click',()=>{
+ started=true;document.getElementById('overlay').style.display='none';
+ toast('Karibu! Explore your city.'); 
+});
+let toastTimer;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',2200)}
+camera.position.set(0,8,23);
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  let dx=(keys.right?1:0)-(keys.left?1:0);
+  let dz=(keys.down?1:0)-(keys.up?1:0);
+  const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+  const v=speed*(sprint?1.65:1);
+  player.position.x+=dx*v*dt;player.position.z+=dz*v*dt;
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-91,91);
+  player.position.z=THREE.MathUtils.clamp(player.position.z,-91,91);
+  if(Math.abs(dx)+Math.abs(dz)>.01)player.rotation.y=Math.atan2(dx,dz);
+  const target=new THREE.Vector3(player.position.x,5.7,player.position.z+10);
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  camera.lookAt(player.position.x,1.1,player.position.z-1);
+ }
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
